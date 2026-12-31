@@ -40,3 +40,23 @@ def test_document_upload_rejects_empty_file(sqlite_client):
         headers=hdr_owner_a,
     )
     assert empty_upload.status_code in (400, 404, 415, 422)
+
+
+def test_cross_tenant_document_upload_is_rejected(sqlite_client):
+    from app.core import security
+    from tests.test_seeded_isolation_rbac import _insert_seeded_graph
+
+    hash_fn = getattr(security, "get_password_hash", None) or getattr(security, "hash_password")
+    token_fn = getattr(security, "create_access_token")
+
+    client, SessionLocal = sqlite_client
+    data = _insert_seeded_graph(SessionLocal, hash_fn, token_fn)
+    hdr_owner_b = {"Authorization": f"Bearer {data['owner_b_token']}"}
+
+    cross_upload = client.post(
+        f"/api/v1/applications/{data['app_a']}/documents",
+        files={"file": ("notes.pdf", b"%PDF-1.4 test", "application/pdf")},
+        data={"doc_type": "PASSPORT"},
+        headers=hdr_owner_b,
+    )
+    assert cross_upload.status_code in (403, 404)
