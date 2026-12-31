@@ -33,3 +33,19 @@ def test_temp_sqlite_override_wires_cleanly(tmp_path):
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+from uuid import uuid4
+
+
+def test_invalid_bearer_token_rejected(sqlite_client):
+    client, _ = sqlite_client
+    res = client.get(
+        f"/api/v1/documents/{uuid4()}/download",
+        headers={"Authorization": "Bearer not-a-valid-token"},
+    )
+    assert res.status_code in (401, 403)
+
+
+def test_missing_document_returns_401_without_auth(sqlite_client):
+    client, _ = sqlite_client
+    res = client.get(f"/api/v1/documents/{uuid4()}")
+    assert res.status_code == 401
