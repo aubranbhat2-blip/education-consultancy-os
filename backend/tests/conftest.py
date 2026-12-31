@@ -1,3 +1,9 @@
+﻿from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
+
+@compiles(JSONB, "sqlite")
+def _compile_jsonb_sqlite(type_, compiler, **kw):
+    return "JSON"
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -32,3 +38,4 @@ def sqlite_client(tmp_path):
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
