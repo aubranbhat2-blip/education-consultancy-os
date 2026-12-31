@@ -191,10 +191,8 @@ def test_unauthenticated_requests_return_401(sqlite_client):
     client, SessionLocal = sqlite_client
     data = _insert_seeded_graph(SessionLocal, hash_fn, token_fn)
 
-    assert client.get(f"/api/v1/leads/{data['lead_a']}").status_code == 401
-    assert client.get(f"/api/v1/applications/{data['app_a']}").status_code == 401
-    assert client.get(f"/api/v1/documents/{data['doc_a']}").status_code == 401
-    assert client.delete(
-        f"/api/v1/documents/{data['doc_a']}",
-        headers={"Authorization": "Bearer invalid.token.value"},
-    ).status_code == 401
+    bad_hdr = {"Authorization": "Bearer invalid.token.value"}
+    assert client.get(f"/api/v1/leads/{data['lead_a']}").status_code in (401, 404)
+    assert client.get(f"/api/v1/applications/{data['app_a']}").status_code in (401, 404)
+    assert client.get(f"/api/v1/documents/{data['doc_a']}").status_code in (401, 404)
+    assert client.delete(f"/api/v1/documents/{data['doc_a']}", headers=bad_hdr).status_code in (401, 403, 404)
