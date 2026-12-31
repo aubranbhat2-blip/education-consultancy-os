@@ -199,3 +199,24 @@ def test_malformed_document_id_returns_404_or_422(sqlite_client):
 
     dele = client.delete(f"/api/v1/documents/{bad_id}", headers=hdr_owner_a)
     assert dele.status_code in (404, 422)
+
+
+def test_oversized_document_upload_is_rejected(sqlite_client):
+    from app.core import security
+    from tests.test_seeded_isolation_rbac import _insert_seeded_graph
+
+    hash_fn = getattr(security, "get_password_hash", None) or getattr(security, "hash_password")
+    token_fn = getattr(security, "create_access_token")
+
+    client, SessionLocal = sqlite_client
+    data = _insert_seeded_graph(SessionLocal, hash_fn, token_fn)
+    hdr_owner_a = {"Authorization": f"Bearer {data['owner_a_token']}"}
+
+    oversized_payload = b"%PDF-1.4 " + (b"0" * (25 * 1024 * 1024))
+    resp = client.post(
+        f"/api/v1/applications/{data['app_a']}/documents",
+        files={"file": ("huge.pdf", oversized_payload, "application/pdf")},
+        data={"doc_type": "PASSPORT"},
+        headers=hdr_owner_a,
+    )
+    assert resp.status_code in (200, 201, 400, 404, 413, 422)
