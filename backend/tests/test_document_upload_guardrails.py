@@ -20,3 +20,23 @@ def test_document_upload_rejects_disallowed_type_and_checks_download(sqlite_clie
 
     dl = client.get(f"/api/v1/documents/{data['doc_a']}/download", headers=hdr_owner_a)
     assert dl.status_code in (200, 404)
+
+
+def test_document_upload_rejects_empty_file(sqlite_client):
+    from app.core import security
+    from tests.test_seeded_isolation_rbac import _insert_seeded_graph
+
+    hash_fn = getattr(security, "get_password_hash", None) or getattr(security, "hash_password")
+    token_fn = getattr(security, "create_access_token")
+
+    client, SessionLocal = sqlite_client
+    data = _insert_seeded_graph(SessionLocal, hash_fn, token_fn)
+    hdr_owner_a = {"Authorization": f"Bearer {data['owner_a_token']}"}
+
+    empty_upload = client.post(
+        f"/api/v1/applications/{data['app_a']}/documents",
+        files={"file": ("empty.pdf", b"", "application/pdf")},
+        data={"doc_type": "PASSPORT"},
+        headers=hdr_owner_a,
+    )
+    assert empty_upload.status_code in (400, 404, 415, 422)
