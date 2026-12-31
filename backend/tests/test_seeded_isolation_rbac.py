@@ -1,89 +1,128 @@
-﻿import json
-from uuid import uuid4
-from sqlalchemy import text
+import uuid
 
 
 def _insert_seeded_graph(SessionLocal, hash_password, create_token):
-    tenant_a = str(uuid4())
-    tenant_b = str(uuid4())
-    owner_a = str(uuid4())
-    reviewer_a = str(uuid4())
-    owner_b = str(uuid4())
-    lead_a = str(uuid4())
-    app_a = str(uuid4())
-    doc_a = str(uuid4())
+    from app.core.database import Base
+    import app.main
+
+    models = {
+        m.__tablename__: m
+        for m in Base.registry._class_registry.values()
+        if hasattr(m, "__tablename__")
+    }
+    Tenant = models["tenants"]
+    User = models["users"]
+    Lead = models["leads"]
+    Application = models["applications"]
+    Document = models["documents"]
+
+    tenant_a_id = uuid.uuid4()
+    tenant_b_id = uuid.uuid4()
+    owner_a_id = uuid.uuid4()
+    reviewer_a_id = uuid.uuid4()
+    owner_b_id = uuid.uuid4()
+    lead_a_id = uuid.uuid4()
+    app_a_id = uuid.uuid4()
+    doc_a_id = uuid.uuid4()
 
     pw_hash = hash_password("StrongPassword123!")
-    branding = json.dumps({"theme": "default"})
 
     with SessionLocal() as db:
-        db.execute(
-            text(
-                "INSERT INTO tenants (id, name, slug, status, currency, timezone, branding_json) "
-                "VALUES (:id, :name, :slug, :status, :currency, :timezone, :branding_json)"
+        db.add_all([
+            Tenant(
+                id=tenant_a_id,
+                name="Valley Study",
+                slug=f"valley-{str(tenant_a_id)[:8]}",
+                status="active",
+                currency="INR",
+                timezone="Asia/Kolkata",
+                branding_json={},
             ),
-            [
-                {
-                    "id": tenant_a,
-                    "name": "Valley Study",
-                    "slug": f"valley-{tenant_a[:8]}",
-                    "status": "ACTIVE",
-                    "currency": "USD",
-                    "timezone": "UTC",
-                    "branding_json": branding,
-                },
-                {
-                    "id": tenant_b,
-                    "name": "Peak Abroad",
-                    "slug": f"peak-{tenant_b[:8]}",
-                    "status": "ACTIVE",
-                    "currency": "USD",
-                    "timezone": "UTC",
-                    "branding_json": branding,
-                },
-            ],
-        )
-        db.execute(
-            text(
-                "INSERT INTO users (id, tenant_id, email, password_hash, role, is_active) "
-                "VALUES (:id, :tenant_id, :email, :password_hash, :role, 1)"
+            Tenant(
+                id=tenant_b_id,
+                name="Peak Abroad",
+                slug=f"peak-{str(tenant_b_id)[:8]}",
+                status="active",
+                currency="INR",
+                timezone="Asia/Kolkata",
+                branding_json={},
             ),
-            [
-                {"id": owner_a, "tenant_id": tenant_a, "email": f"oa-{owner_a[:6]}@ex.com", "password_hash": pw_hash, "role": "owner"},
-                {"id": reviewer_a, "tenant_id": tenant_a, "email": f"ra-{reviewer_a[:6]}@ex.com", "password_hash": pw_hash, "role": "reviewer"},
-                {"id": owner_b, "tenant_id": tenant_b, "email": f"ob-{owner_b[:6]}@ex.com", "password_hash": pw_hash, "role": "owner"},
-            ],
-        )
-        db.execute(
-            text(
-                "INSERT INTO leads (id, tenant_id, assigned_to, full_name, email, stage) "
-                "VALUES (:id, :tenant_id, :assigned_to, 'Aarav Test', 'aarav@ex.com', 'NEW')"
+        ])
+        db.flush()
+
+        db.add_all([
+            User(
+                id=owner_a_id,
+                tenant_id=tenant_a_id,
+                email=f"oa-{str(owner_a_id)[:6]}@ex.com",
+                password_hash=pw_hash,
+                role="owner",
+                is_active=True,
             ),
-            {"id": lead_a, "tenant_id": tenant_a, "assigned_to": owner_a},
-        )
-        db.execute(
-            text(
-                "INSERT INTO applications (id, tenant_id, lead_id, university, program, country, intake, status) "
-                "VALUES (:id, :tenant_id, :lead_id, 'TU Munich', 'CS', 'Germany', 'Fall 2027', 'DRAFT')"
+            User(
+                id=reviewer_a_id,
+                tenant_id=tenant_a_id,
+                email=f"ra-{str(reviewer_a_id)[:6]}@ex.com",
+                password_hash=pw_hash,
+                role="reviewer",
+                is_active=True,
             ),
-            {"id": app_a, "tenant_id": tenant_a, "lead_id": lead_a},
-        )
-        db.execute(
-            text(
-                "INSERT INTO documents (id, tenant_id, application_id, doc_type, file_name, file_url, mime_type, file_size_bytes, status) "
-                "VALUES (:id, :tenant_id, :application_id, 'PASSPORT', 'passport.pdf', 'storage/missing.pdf', 'application/pdf', 44, 'UPLOADED')"
+            User(
+                id=owner_b_id,
+                tenant_id=tenant_b_id,
+                email=f"ob-{str(owner_b_id)[:6]}@ex.com",
+                password_hash=pw_hash,
+                role="owner",
+                is_active=True,
             ),
-            {"id": doc_a, "tenant_id": tenant_a, "application_id": app_a},
+        ])
+        db.flush()
+
+        lead = Lead(
+            id=lead_a_id,
+            tenant_id=tenant_a_id,
+            assigned_to=owner_a_id,
+            full_name="Aarav Test",
+            email="aarav@ex.com",
+            stage="NEW",
         )
+        db.add(lead)
+        db.flush()
+
+        app_row = Application(
+            id=app_a_id,
+            tenant_id=tenant_a_id,
+            lead_id=lead_a_id,
+            university="TU Munich",
+            program="CS",
+            country="Germany",
+            intake="Fall 2027",
+            status="DRAFT",
+        )
+        db.add(app_row)
+        db.flush()
+
+        doc_row = Document(
+            id=doc_a_id,
+            tenant_id=tenant_a_id,
+            application_id=app_a_id,
+            doc_type="PASSPORT",
+            file_name="passport.pdf",
+            file_url="storage/missing.pdf",
+            mime_type="application/pdf",
+            file_size_bytes=44,
+            status="UPLOADED",
+        )
+        db.add(doc_row)
         db.commit()
 
     return {
-        "owner_a_token": create_token({"sub": owner_a, "tenant_id": tenant_a, "role": "owner"}),
-        "reviewer_a_token": create_token({"sub": reviewer_a, "tenant_id": tenant_a, "role": "reviewer"}),
-        "owner_b_token": create_token({"sub": owner_b, "tenant_id": tenant_b, "role": "owner"}),
-        "lead_a": lead_a,
-        "app_a": app_a,
-        "doc_a": doc_a,
+        "owner_a_token": create_token(str(owner_a_id), str(tenant_a_id), "owner"),
+        "reviewer_a_token": create_token(str(reviewer_a_id), str(tenant_a_id), "reviewer"),
+        "owner_b_token": create_token(str(owner_b_id), str(tenant_b_id), "owner"),
+        "lead_a": str(lead_a_id),
+        "app_a": str(app_a_id),
+        "doc_a": str(doc_a_id),
     }
 
 
@@ -105,3 +144,4 @@ def test_cross_tenant_404_and_reviewer_403(sqlite_client):
     assert client.get(f"/api/v1/documents/{data['doc_a']}/download", headers=hdr_b).status_code == 404
 
     assert client.delete(f"/api/v1/documents/{data['doc_a']}", headers=hdr_rev).status_code == 403
+
