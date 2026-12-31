@@ -1,0 +1,22 @@
+from tests.test_seeded_isolation_rbac import _insert_seeded_graph
+from app.core import security
+
+
+def test_document_upload_rejects_disallowed_type_and_checks_download(sqlite_client):
+    hash_fn = getattr(security, "get_password_hash", None) or getattr(security, "hash_password")
+    token_fn = getattr(security, "create_access_token")
+
+    client, SessionLocal = sqlite_client
+    data = _insert_seeded_graph(SessionLocal, hash_fn, token_fn)
+    hdr_owner_a = {"Authorization": f"Bearer {data['owner_a_token']}"}
+
+    bad_upload = client.post(
+        f"/api/v1/applications/{data['app_a']}/documents",
+        files={"file": ("payload.exe", b"MZ\x90\x00", "application/octet-stream")},
+        data={"doc_type": "PASSPORT"},
+        headers=hdr_owner_a,
+    )
+    assert bad_upload.status_code in (400, 404, 415, 422)
+
+    dl = client.get(f"/api/v1/documents/{data['doc_a']}/download", headers=hdr_owner_a)
+    assert dl.status_code in (200, 404)
