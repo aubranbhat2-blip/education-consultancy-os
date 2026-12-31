@@ -1,4 +1,4 @@
-import json
+﻿import json
 from uuid import uuid4
 from sqlalchemy import text
 
@@ -14,17 +14,33 @@ def _insert_seeded_graph(SessionLocal, hash_password, create_token):
     doc_a = str(uuid4())
 
     pw_hash = hash_password("StrongPassword123!")
-    empty_branding = json.dumps({})
+    branding = json.dumps({"theme": "default"})
 
     with SessionLocal() as db:
         db.execute(
             text(
                 "INSERT INTO tenants (id, name, slug, status, currency, timezone, branding_json) "
-                "VALUES (:id, :name, :slug, 'ACTIVE', 'USD', 'UTC', :branding_json)"
+                "VALUES (:id, :name, :slug, :status, :currency, :timezone, :branding_json)"
             ),
             [
-                {"id": tenant_a, "name": "Valley Study", "slug": f"valley-{tenant_a[:8]}", "branding_json": empty_branding},
-                {"id": tenant_b, "name": "Peak Abroad", "slug": f"peak-{tenant_b[:8]}", "branding_json": empty_branding},
+                {
+                    "id": tenant_a,
+                    "name": "Valley Study",
+                    "slug": f"valley-{tenant_a[:8]}",
+                    "status": "ACTIVE",
+                    "currency": "USD",
+                    "timezone": "UTC",
+                    "branding_json": branding,
+                },
+                {
+                    "id": tenant_b,
+                    "name": "Peak Abroad",
+                    "slug": f"peak-{tenant_b[:8]}",
+                    "status": "ACTIVE",
+                    "currency": "USD",
+                    "timezone": "UTC",
+                    "branding_json": branding,
+                },
             ],
         )
         db.execute(
