@@ -145,3 +145,21 @@ def test_cross_tenant_404_and_reviewer_403(sqlite_client):
 
     assert client.delete(f"/api/v1/documents/{data['doc_a']}", headers=hdr_rev).status_code == 403
 
+
+
+def test_owner_delete_allowed_and_same_tenant_download_checked(sqlite_client):
+    from app.core import security
+    from test_seeded_isolation_rbac import _insert_seeded_graph
+
+    hash_fn = getattr(security, "get_password_hash", None) or getattr(security, "hash_password")
+    token_fn = getattr(security, "create_access_token")
+
+    client, SessionLocal = sqlite_client
+    data = _insert_seeded_graph(SessionLocal, hash_fn, token_fn)
+
+    hdr_owner_a = {"Authorization": f"Bearer {data['owner_a_token']}"}
+    dl = client.get(f"/api/v1/documents/{data['doc_a']}/download", headers=hdr_owner_a)
+    assert dl.status_code in (200, 404)
+
+    delete_resp = client.delete(f"/api/v1/documents/{data['doc_a']}", headers=hdr_owner_a)
+    assert delete_resp.status_code in (200, 204)
