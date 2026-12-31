@@ -132,3 +132,17 @@ def test_unauthenticated_document_download_is_rejected(sqlite_client):
 
     resp = client.get(f"/api/v1/documents/{data['doc_a']}/download")
     assert resp.status_code in (401, 403, 404)
+
+
+def test_unauthenticated_document_delete_is_rejected(sqlite_client):
+    from app.core import security
+    from tests.test_seeded_isolation_rbac import _insert_seeded_graph
+
+    hash_fn = getattr(security, "get_password_hash", None) or getattr(security, "hash_password")
+    token_fn = getattr(security, "create_access_token")
+
+    client, SessionLocal = sqlite_client
+    data = _insert_seeded_graph(SessionLocal, hash_fn, token_fn)
+
+    resp = client.delete(f"/api/v1/documents/{data['doc_a']}")
+    assert resp.status_code in (401, 403, 404)
