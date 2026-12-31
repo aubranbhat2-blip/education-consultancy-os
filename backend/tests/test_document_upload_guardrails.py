@@ -146,3 +146,22 @@ def test_unauthenticated_document_delete_is_rejected(sqlite_client):
 
     resp = client.delete(f"/api/v1/documents/{data['doc_a']}")
     assert resp.status_code in (401, 403, 404)
+
+
+def test_nonexistent_document_id_returns_404_or_422(sqlite_client):
+    from app.core import security
+    from tests.test_seeded_isolation_rbac import _insert_seeded_graph
+
+    hash_fn = getattr(security, "get_password_hash", None) or getattr(security, "hash_password")
+    token_fn = getattr(security, "create_access_token")
+
+    client, SessionLocal = sqlite_client
+    data = _insert_seeded_graph(SessionLocal, hash_fn, token_fn)
+    hdr_owner_a = {"Authorization": f"Bearer {data['owner_a_token']}"}
+
+    missing_id = "00000000-0000-0000-0000-000000000000"
+    dl = client.get(f"/api/v1/documents/{missing_id}/download", headers=hdr_owner_a)
+    assert dl.status_code in (404, 422)
+
+    dele = client.delete(f"/api/v1/documents/{missing_id}", headers=hdr_owner_a)
+    assert dele.status_code in (404, 422)
