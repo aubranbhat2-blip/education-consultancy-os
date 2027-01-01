@@ -178,3 +178,5 @@ def create_app() -> FastAPI:
     from app.routers.crm import router as crm_router
     from app.routers.applications import router as applications_router
     from app.routers.documents import router
+
+app = create_app()
