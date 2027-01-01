@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -14,6 +15,30 @@ from app.core.config import settings
 from app.core.database import SessionLocal
 
 logger = logging.getLogger("consultancy_os.api")
+
+
+def _build_allowed_origins() -> list[str]:
+    origins = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+
+    if settings.ENVIRONMENT.lower() == "production":
+        origins.extend([
+            "https://app.yourdomain.com",
+            "https://portal.yourdomain.com",
+            "https://admin.yourdomain.com",
+        ])
+
+    env_origins = os.getenv("CORS_ORIGINS", "")
+    for raw in env_origins.split(","):
+        origin = raw.strip().rstrip("/")
+        if origin and origin not in origins:
+            origins.append(origin)
+
+    return origins
 
 
 @asynccontextmanager
@@ -37,17 +62,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    allowed_origins = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ]
-    if settings.ENVIRONMENT.lower() == "production":
-        # Replace with your actual portal/app/admin domains via config
-        allowed_origins = [
-            "https://app.yourdomain.com",
-            "https://portal.yourdomain.com",
-            "https://admin.yourdomain.com",
-        ]
+    allowed_origins = _build_allowed_origins()
 
     application.add_middleware(
         CORSMiddleware,
@@ -158,20 +173,8 @@ def create_app() -> FastAPI:
                 status_code=503,
                 content={"status": "degraded", "database": "unreachable"},
             )
+
     from app.routers.auth import router as auth_router
     from app.routers.crm import router as crm_router
     from app.routers.applications import router as applications_router
-    from app.routers.documents import router as documents_router
-
-    api_v1 = APIRouter(prefix=settings.API_V1_PREFIX)
-    api_v1.include_router(auth_router, tags=["Auth"])
-    api_v1.include_router(crm_router, tags=["CRM"])
-    api_v1.include_router(applications_router, tags=["Applications"])
-    api_v1.include_router(documents_router, tags=["Documents"])
-    application.include_router(api_v1)
-
-    return application
-
-
-app = create_app()
-
+    from app.routers.documents import router
