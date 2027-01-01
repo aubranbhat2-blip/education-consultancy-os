@@ -4,7 +4,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -21,6 +21,8 @@ def _build_allowed_origins() -> list[str]:
     origins = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
@@ -174,9 +176,17 @@ def create_app() -> FastAPI:
                 content={"status": "degraded", "database": "unreachable"},
             )
 
+    from app.routers.applications import router as applications_router
     from app.routers.auth import router as auth_router
     from app.routers.crm import router as crm_router
-    from app.routers.applications import router as applications_router
-    from app.routers.documents import router
+    from app.routers.documents import router as documents_router
+
+    application.include_router(auth_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(crm_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(applications_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(documents_router, prefix=settings.API_V1_PREFIX)
+
+    return application
+
 
 app = create_app()
