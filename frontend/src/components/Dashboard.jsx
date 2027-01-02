@@ -337,7 +337,7 @@ export default function Dashboard({ user, onLogout }) {
                 >
                   {apps.map((a) => (
                     <option key={a.id} value={String(a.id)}>
-                      {a.student_name ? ${a.student_name} â€”  : ""}{a.university} ({a.intake})
+                      {a.student_name ? `${a.student_name} - ` : ""}{a.university} ({a.intake})
                     </option>
                   ))}
                 </select>
