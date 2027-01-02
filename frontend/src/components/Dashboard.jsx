@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import DocActions from "./DocActions";
 
@@ -56,6 +56,7 @@ export default function Dashboard({ user, onLogout }) {
   const [saving, setSaving] = useState(false);
 
   const quickUploadRef = useRef(null);
+  const [uploadAppId, setUploadAppId] = useState("");
 
   const [showLeadModal, setShowLeadModal] = useState(false);
   const [newLead, setNewLead] = useState({ name: "", country: "", program: "" });
@@ -117,7 +118,7 @@ export default function Dashboard({ user, onLogout }) {
     try {
       setSaving(true);
       const created = await api.createDocument({
-        application_id: apps[0].id,
+        application_id: uploadAppId || apps[0].id,
         doc_type: "UPLOAD",
         file_name: file.name,
         mime_type: file.type || null,
@@ -329,6 +330,17 @@ export default function Dashboard({ user, onLogout }) {
             )}
             {tab === "Documents" && (
               <>
+                <select
+                  value={uploadAppId}
+                  onChange={(e) => setUploadAppId(e.target.value)}
+                  style={{ ...styles.input, width: "auto", minWidth: 220, padding: "8px 10px" }}
+                >
+                  {apps.map((a) => (
+                    <option key={a.id} value={String(a.id)}>
+                      {a.student_name ? ${a.student_name} —  : ""}{a.university} ({a.intake})
+                    </option>
+                  ))}
+                </select>
                 <input ref={quickUploadRef} type="file" onChange={handleQuickUpload} style={{ display: "none" }} />
                 <button
                   disabled={saving}
