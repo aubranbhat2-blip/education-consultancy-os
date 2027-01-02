@@ -337,7 +337,7 @@ export default function Dashboard({ user, onLogout }) {
                 >
                   {apps.map((a) => (
                     <option key={a.id} value={String(a.id)}>
-                      {a.student_name ? ${a.student_name} —  : ""}{a.university} ({a.intake})
+                      {a.student_name ? ${a.student_name} â€”  : ""}{a.university} ({a.intake})
                     </option>
                   ))}
                 </select>
@@ -467,7 +467,7 @@ export default function Dashboard({ user, onLogout }) {
                 <div>
                   <div style={styles.docName}>{d.file_name || d.title || d.id}</div>
                   <div style={styles.docMeta}>
-                    {d.doc_type || "DOC"} · {appMap[String(d.application_id)] || d.application_id}
+                    {d.doc_type || "DOC"} Â· {appMap[String(d.application_id)] || d.application_id}
                   </div>
                   <span style={{ ...styles.badge, marginTop: 8, color: STATUS_COLORS[d.status] || "#cbd5e1", borderColor: `${STATUS_COLORS[d.status] || "#334155"}55`, background: `${STATUS_COLORS[d.status] || "#334155"}18` }}>
                     {d.status || "PENDING"}
