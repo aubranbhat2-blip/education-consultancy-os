@@ -1,16 +1,16 @@
 ﻿{
   "rewrites": [
     {
-      "source": "/api-proxy/api/v1/(.*)",
-      "destination": "https://education-consultancy-os.onrender.com/api/v1/$1"
+      "source": "/api-proxy/api/v1/:path*",
+      "destination": "https://education-consultancy-os.onrender.com/api/v1/:path*"
     },
     {
-      "source": "/api-proxy/auth/(.*)",
-      "destination": "https://education-consultancy-os.onrender.com/api/v1/auth/$1"
+      "source": "/api-proxy/auth/:path*",
+      "destination": "https://education-consultancy-os.onrender.com/api/v1/auth/:path*"
     },
     {
-      "source": "/api-proxy/(.*)",
-      "destination": "https://education-consultancy-os.onrender.com/$1"
+      "source": "/api-proxy/:path*",
+      "destination": "https://education-consultancy-os.onrender.com/:path*"
     }
   ]
 }
