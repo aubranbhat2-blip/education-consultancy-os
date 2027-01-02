@@ -1,1 +1,16 @@
-{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}
+﻿{
+  "rewrites": [
+    {
+      "source": "/api-proxy/api/v1/:path*",
+      "destination": "https://education-consultancy-os.onrender.com/api/v1/:path*"
+    },
+    {
+      "source": "/api-proxy/auth/:path*",
+      "destination": "https://education-consultancy-os.onrender.com/api/v1/auth/:path*"
+    },
+    {
+      "source": "/api-proxy/:path*",
+      "destination": "https://education-consultancy-os.onrender.com/:path*"
+    }
+  ]
+}
